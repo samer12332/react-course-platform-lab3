@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { Row, Col, Spinner, Alert } from "react-bootstrap";
 import CourseCard from "../components/CourseCard";
+import { getCourses } from "../services/courseService";
 
 function CoursesList() {
     const [courses, setCourses] = useState([]);
@@ -9,32 +9,31 @@ function CoursesList() {
     const [error, setError] = useState("");
 
     useEffect(() => {
-        async function fetchCourses() {
-            try {
-                const response = await axios.get(
-                    "https://jsonplaceholder.typicode.com/posts",
-                );
+        let isMounted = true;
 
-                setCourses(response.data.slice(0, 10));
+        async function loadCourses() {
+            try {
+                const coursesData = await getCourses();
+                if (isMounted) {
+                    setCourses(coursesData);
+                }
             } catch (error) {
-                console.error("Axios error", error);
-                if (error.response) {
-                    setError(
-                        `Failed to load courses. Status: ${error.response.status}`,
-                    );
-                } else if (error.request) {
-                    setError(
-                        "Failed to load courses. No response from server.",
-                    );
-                } else {
-                    setError(`Failed to load courses. ${error.message}`);
+                console.error(error);
+                if (isMounted) {
+                    setError("Failed to load courses");
                 }
             } finally {
-                setIsLoading(false);
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
         }
 
-        fetchCourses();
+        loadCourses();
+
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
     if (isLoading) {

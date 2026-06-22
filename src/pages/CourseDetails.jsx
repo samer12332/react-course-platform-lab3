@@ -1,33 +1,49 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
-import axios from "axios";
+import { useParams, Link, useLocation } from "react-router-dom";
 import { Alert, Button, Card, Spinner } from "react-bootstrap";
+import { getCourseById } from "../services/courseService";
 
 function CourseDetails() {
     const { id } = useParams();
+    const location = useLocation();
 
-    const [course, setCourse] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
+    const courseFromState = location.state?.course;
+
+    const [course, setCourse] = useState(courseFromState || null);
+    const [isLoading, setIsLoading] = useState(!courseFromState);
     const [error, setError] = useState("");
 
     useEffect(() => {
-        async function fetchCourseDetails() {
-            try {
-                const response = await axios.get(
-                    `https://jsonplaceholder.typicode.com/posts/${id}`,
-                );
+        if (courseFromState) {
+            return;
+        }
 
-                setCourse(response.data);
+        let isMounted = true;
+
+        async function loadCourseDetails() {
+            try {
+                const courseData = await getCourseById(id);
+                if (isMounted) {
+                    setCourse(courseData);
+                }
             } catch (error) {
-                console.error("Axios error:", error);
-                setError("Failed to load course details.");
+                console.error(error);
+                if (isMounted) {
+                    setError("Failed to load course details.");
+                }
             } finally {
-                setIsLoading(false);
+                if (isMounted) {
+                    setIsLoading(false);
+                }
             }
         }
 
-        fetchCourseDetails();
-    }, [id]);
+        loadCourseDetails();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [id, courseFromState]);
 
     if (isLoading) {
         return (
@@ -51,7 +67,13 @@ function CourseDetails() {
             <Card.Body>
                 <Card.Title>{course.title}</Card.Title>
 
-                <Card.Text>{course.body}</Card.Text>
+                {course.duration && <Card.Text>{course.duration} </Card.Text>}
+
+                {course.instructor && (
+                    <Card.Text>{course.instructor} </Card.Text>
+                )}
+
+                <Card.Text>{course.body} </Card.Text>
 
                 <Button as={Link} to="/courses" variant="outline-light">
                     Back to courses

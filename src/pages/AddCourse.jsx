@@ -1,11 +1,14 @@
 import { useState } from "react";
-import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { Alert, Button, Form } from "react-bootstrap";
+import { addCourse } from "../services/courseService";
 
 function AddCourse() {
     const [successMessage, setSuccessMessage] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
+
+    const navigate = useNavigate();
 
     const {
         register,
@@ -19,17 +22,18 @@ function AddCourse() {
         setErrorMessage("");
 
         try {
-            await axios.post("https://jsonplaceholder.typicode.com/posts", {
-                title: data.title,
-                duration: data.duration,
-                instructor: data.instructor,
-                body: data.description,
-            });
+            const createdCourse = await addCourse(data);
 
             setSuccessMessage("Course added successfully.");
             reset();
+
+            navigate(`/courses/${createdCourse.id}`, {
+                state: {
+                    course: createdCourse,
+                },
+            });
         } catch (error) {
-            console.error("Axios error:", error);
+            console.error(error);
             setErrorMessage("Failed to add course.");
         }
     }
